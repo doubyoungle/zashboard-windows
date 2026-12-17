@@ -24,7 +24,7 @@ Set-Location .\zashboard-windows
 
 You can also download [Zashboard.ps1](Zashboard.ps1) alone and open PowerShell in its folder. Choose a permanent folder because the scheduled task uses absolute paths.
 
-Place **`dist.zip`** next to the script. Reuse your existing archive or download the asset named `dist.zip` from the [official Zashboard releases](https://github.com/Zephyruso/zashboard/releases/latest). Leave it zipped. The archive must contain `dist/index.html` and `dist/favicon.ico`.
+**If `dist.zip` is next to the script, `Install` uses it without contacting GitHub.** Otherwise, it downloads `dist.zip` from the [latest official Zashboard release](https://github.com/Zephyruso/zashboard/releases/latest) and saves it beside the script for reuse. Before saving, it checks the file size, archive layout and SHA-256 digest when provided by GitHub.
 
 ```powershell
 .\Zashboard.ps1 Install
@@ -52,14 +52,15 @@ Run these commands from the installation folder.
 
 ### Updates and migration
 
-Replace `dist.zip` and run `Install` again. When the archive changes, the script keeps the previous site in a `dist.backup-*` folder. The local SHA-256 stamp detects changes. Download archives from a trusted source.
+Running `Install` again keeps the local version. To fetch the latest release, move `dist.zip` out of the installation folder and rerun `Install`. To select a specific version, replace `dist.zip` with the archive from that release. When the archive changes, the script keeps the previous site in a `dist.backup-*` folder.
 
-For a new PC, bring **`Zashboard.ps1` and `dist.zip`** and install Caddy. The script generates `ZashboardLauncher.cs` and compiles `ZashboardLauncher.exe` locally. The launcher starts Caddy without a console window and ties its lifetime to the scheduled task through a Windows job object. Leave the generated executable in place.
+On a new PC with Caddy installed and access to GitHub, **you only need `Zashboard.ps1`**. Copy `dist.zip` too for offline installation or to keep the same version. The script generates `ZashboardLauncher.cs` and compiles `ZashboardLauncher.exe` locally. The launcher starts Caddy without a console window and ties its lifetime to the scheduled task through a Windows job object. Leave the generated executable in place.
 
 To move the installation on the same PC, run `Uninstall` in the old folder first, then run `Install` in the new one.
 
 ## Troubleshooting
 
+- **Download failed or local archive invalid** — Download `dist.zip` manually from the [official releases](https://github.com/Zephyruso/zashboard/releases/latest), place it beside the script and rerun `Install`. It must contain `dist/index.html` and `dist/favicon.ico`. The script never overwrites an existing archive.
 - **Caddy missing** — Check `$HOME\scoop\apps\caddy\current\caddy.exe`. For a custom Scoop location, adjust `$exe` in the script before installation.
 - **Port busy** — Run `Get-NetTCPConnection -LocalPort 8080 -State Listen` and identify the owning PID before deciding whether to stop it.
 - **Dashboard opens but a backend fails** — Check the device API address, credentials and whether the backend accepts browser requests from `http://127.0.0.1:8080`. Caddy does not proxy API requests.

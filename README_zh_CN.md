@@ -24,7 +24,7 @@ Set-Location .\zashboard-windows
 
 也可以单独下载 [Zashboard.ps1](Zashboard.ps1)，在脚本所在目录打开 PowerShell。计划任务使用绝对路径，请选一个可以长期保留的目录。
 
-把 **`dist.zip`** 放到脚本旁边。已有压缩包可以直接复用，也可以从 [Zashboard 官方发布页](https://github.com/Zephyruso/zashboard/releases/latest) 下载名为 `dist.zip` 的附件。无需手动解压。压缩包里应包含 `dist/index.html` 和 `dist/favicon.ico`。
+**如果脚本同目录已有 `dist.zip`，`Install` 会直接使用它，不访问 GitHub。** 如果没有，脚本会从 [Zashboard 官方最新发布页](https://github.com/Zephyruso/zashboard/releases/latest) 下载 `dist.zip`，保存到脚本旁边供以后复用。保存前会检查文件大小和压缩包目录结构。如果 GitHub 提供了 SHA-256 摘要，脚本也会核对。
 
 ```powershell
 .\Zashboard.ps1 Install
@@ -52,14 +52,15 @@ Set-Location .\zashboard-windows
 
 ### 更新和迁移
 
-替换 `dist.zip` 后重新执行 `Install`。压缩包有变化时，脚本会把旧网页目录保留为 `dist.backup-*`。本地 SHA-256 记录用于判断文件是否变化，请从可信来源下载压缩包。
+重复执行 `Install` 会沿用本地版本。要获取最新版，请先把 `dist.zip` 移出安装目录，再执行 `Install`。要安装指定版本，请用对应版本的压缩包替换 `dist.zip`。压缩包有变化时，脚本会把旧网页目录保留为 `dist.backup-*`。
 
-换电脑时，带上 **`Zashboard.ps1` 和 `dist.zip`**，在新电脑上装好 Caddy 后重新部署即可。脚本会在本机生成 `ZashboardLauncher.cs` 并编译出 `ZashboardLauncher.exe`。启动器让 Caddy 在后台静默运行，并通过 Windows 作业对象确保停止任务时 Caddy 一起退出。部署后请保留启动器程序。
+新电脑装好 Caddy 且能访问 GitHub 时，**只需带上 `Zashboard.ps1`**。如果要离线安装或沿用原版本，请同时复制 `dist.zip`。脚本会在本机生成 `ZashboardLauncher.cs` 并编译出 `ZashboardLauncher.exe`。启动器让 Caddy 在后台静默运行，并通过 Windows 作业对象确保停止任务时 Caddy 一起退出。部署后请保留启动器程序。
 
 如果要在同一台电脑上更换安装目录，请先在原目录执行 `Uninstall`，再到新目录执行 `Install`。
 
 ## 常见问题
 
+- **下载失败或本地压缩包无效** — 从 [官方发布页](https://github.com/Zephyruso/zashboard/releases/latest) 手动下载 `dist.zip`，放到脚本旁边后重新执行 `Install`。压缩包应包含 `dist/index.html` 和 `dist/favicon.ico`。脚本不会自动覆盖已有压缩包。
 - **找不到 Caddy** — 检查 `$HOME\scoop\apps\caddy\current\caddy.exe` 是否存在。如果使用自定义 Scoop 路径，请在安装前修改脚本中的 `$exe`。
 - **端口被占用** — 运行 `Get-NetTCPConnection -LocalPort 8080 -State Listen`，根据 PID 确认占用程序后再决定如何处理。
 - **面板能打开，但后端连不上** — 检查设备的 API 地址和密钥，并确认后端允许来自 `http://127.0.0.1:8080` 的浏览器请求。Caddy 不代理 API 请求。

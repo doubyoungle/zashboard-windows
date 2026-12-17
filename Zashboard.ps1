@@ -32,6 +32,40 @@ function Sync-PanelShortcut {
     Write-Host "Desktop shortcut: $link"
 }
 $zip=Join-Path $PSScriptRoot 'dist.zip'
+function Initialize-PanelArchive([string]$Path) {
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        Write-Host "Using local archive: $Path"
+        return
+    }
+    if (Test-Path -LiteralPath $Path) { throw "Expected a file at $Path" }
+
+    # Keep incomplete downloads out of the local cache, even on interruption.
+    $temp="$Path.$([guid]::NewGuid()).part"
+    $ProgressPreference='SilentlyContinue'
+    try {
+        $release=Invoke-RestMethod -Uri 'https://api.github.com/repos/Zephyruso/zashboard/releases/latest' -TimeoutSec 30
+        $assets=@($release.assets | Where-Object name -ceq 'dist.zip')
+        if ($assets.Count -ne 1) { throw 'The latest release has no unique dist.zip asset.' }
+        $asset=$assets[0]
+        Write-Host "Downloading Zashboard $($release.tag_name) from GitHub Releases..."
+        Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $temp -TimeoutSec 300
+        if ((Get-Item -LiteralPath $temp).Length -ne $asset.size) { throw 'Download size mismatch.' }
+        if ($asset.digest -like 'sha256:*' -and "sha256:$((Get-FileHash -LiteralPath $temp -Algorithm SHA256).Hash)" -ne $asset.digest) {
+            throw 'Download SHA-256 mismatch.'
+        }
+        $archive=[IO.Compression.ZipFile]::OpenRead($temp)
+        try {
+            if (!$archive.GetEntry('dist/index.html') -or !$archive.GetEntry('dist/favicon.ico')) {
+                throw 'Unexpected dist.zip layout.'
+            }
+        } finally { $archive.Dispose() }
+        [IO.File]::Move($temp,$Path)
+    } catch {
+        throw "Could not fetch Zashboard: $($_.Exception.Message) Save dist.zip from https://github.com/Zephyruso/zashboard/releases/latest to $Path and retry Install."
+    } finally {
+        if (Test-Path -LiteralPath $temp) { [IO.File]::Delete($temp) }
+    }
+}
 $exe=Join-Path $HOME 'scoop\apps\caddy\current\caddy.exe'
 $arguments='file-server --listen 127.0.0.1:8080 --root "'+$site+'"'
 $launcher=Join-Path $PSScriptRoot 'ZashboardLauncher.exe'
@@ -151,6 +185,7 @@ function Test-PanelListener {
 if (Get-PanelListeners) { $null=Test-PanelListener }
 if ($Mode -eq 'Install') {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
+    Initialize-PanelArchive $zip
     $hash=(Get-FileHash -LiteralPath $zip).Hash
     $stamp=Join-Path $PSScriptRoot '.dist.sha256'
     $fresh=!(Test-Path -LiteralPath "$site\index.html") -or !(Test-Path -LiteralPath $icon -PathType Leaf) -or

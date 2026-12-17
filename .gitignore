@@ -1,6 +1,7 @@
 # Local dashboard and deployment state
 /dist/
 /dist.zip
+/dist.zip.*.part
 /.dist.sha256
 /dist.backup-*/
 /.stage-*/

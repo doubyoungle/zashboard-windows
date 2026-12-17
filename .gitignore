@@ -1,0 +1,13 @@
+# Local dashboard and deployment state
+/dist/
+/dist.zip
+/.dist.sha256
+/dist.backup-*/
+/.stage-*/
+/build-*/
+/ZashboardLauncher.cs
+/ZashboardLauncher.exe
+/Zashboard.before-*
+/*.xml
+/*.url
+/*settings*.json
